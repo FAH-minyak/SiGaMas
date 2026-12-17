@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rekap Gagal Kemas</title>
+  <script src="config.js"></script>
+  <style>
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+    body { margin:0 auto; padding:12px; max-width:760px; background:#f1f5f9; color:#1e293b; }
+    .card { background:#fff; border-radius:12px; padding:14px; margin-bottom:12px; }
+    h2 { font-size:18px; margin:4px 0 12px; }
+    h3 { font-size:14px; margin:0 0 10px; }
+    .filter { display:flex; gap:8px; flex-wrap:wrap; }
+    select, input, button { font-size:16px; padding:10px; border:1.5px solid #cbd5e1; border-radius:8px; background:#fff; flex:1; }
+    button { background:#2563eb; border-color:#2563eb; color:#fff; font-weight:bold; }
+    .angka { display:flex; gap:12px; }
+    .angka .card { flex:1; }
+    .angka b { display:block; font-size:30px; }
+    .baris { display:grid; grid-template-columns:minmax(70px,35%) 1fr 36px; gap:8px; align-items:center; margin-bottom:8px; font-size:13px; }
+    .baris span { overflow-wrap:anywhere; }
+    .batang { height:18px; background:#2a78d6; border-radius:0 4px 4px 0; min-width:2px; }
+    .baris b { text-align:right; }
+    .gulir { overflow-x:auto; }
+    table { border-collapse:collapse; width:100%; font-size:13px; }
+    th, td { border-bottom:1px solid #e2e8f0; padding:8px; text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    #info { font-size:13px; color:#475569; margin:0 0 12px; }
+  </style>
+</head>
+<body>
+  <h2>Rekap Gagal Kemas</h2>
+  <div class="card filter">
+    <input type="password" id="pin" inputmode="numeric" placeholder="PIN admin" aria-label="PIN admin" style="flex-basis:100%">
+    <select id="periode" aria-label="Periode">
+      <option value="minggu">Mingguan</option>
+      <option value="bulan">Bulanan</option>
+    </select>
+    <input type="date" id="tanggal" aria-label="Tanggal acuan">
+    <button type="button" onclick="muat()">Tampilkan</button>
+  </div>
+  <p id="info"></p>
+  <div id="hasil"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  function buat(tag, teks, induk, kelas) {
+    const el = document.createElement(tag);
+    if (teks !== null) el.textContent = teks;
+    if (kelas) el.className = kelas;
+    induk.appendChild(el);
+    return el;
+  }
+
+  function hitung(rows, kunci) {
+    const m = {};
+    rows.forEach(r => m[r[kunci]] = (m[r[kunci]] || 0) + 1);
+    return Object.keys(m).map(k => [k, m[k]]).sort((a, b) => b[1] - a[1]);
+  }
+
+  function grafik(judul, data, awalan) {
+    const card = buat('div', null, $('hasil'), 'card');
+    buat('h3', judul, card);
+    const maks = data[0][1];
+    data.forEach(d => {
+      const baris = buat('div', null, card, 'baris');
+      buat('span', awalan + d[0], baris);
+      buat('div', null, buat('div', null, baris), 'batang').style.width = (d[1] / maks * 100) + '%';
+      buat('b', d[1], baris);
+    });
+  }
+
+  function tampil(res) {
+    const hasil = $('hasil');
+    hasil.textContent = '';
+    const tgl = s => s.split('-').reverse().join('/');
+    $('info').textContent = 'Periode ' + tgl(res.dari) + ' - ' + tgl(res.sampai) + ' (berdasarkan waktu input)';
+    if (!res.rows.length) return buat('div', 'Tidak ada data pada periode ini.', hasil, 'card');
+
+    const angka = buat('div', null, hasil, 'angka');
+    [['Jumlah produk gagal', res.rows.length],
+     ['Total berat (kg)', res.rows.reduce((t, r) => t + r.berat, 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })]
+    ].forEach(a => {
+      const c = buat('div', a[0], angka, 'card');
+      buat('b', a[1], c);
+    });
+
+    const produk = hitung(res.rows, 'produk');
+    const mesin = hitung(res.rows, 'mesin');
+    grafik('Per Jenis Produk', produk, '');
+    grafik('Per Nomor Mesin', mesin, 'Mesin ');
+
+    const card = buat('div', null, hasil, 'card');
+    buat('h3', 'Rincian Produk x Mesin', card);
+    const tabel = buat('table', null, buat('div', null, card, 'gulir'));
+    const kepala = buat('tr', null, tabel);
+    buat('th', 'Jenis Produk', kepala);
+    mesin.forEach(m => buat('th', 'M ' + m[0], kepala));
+    buat('th', 'Total', kepala);
+    produk.forEach(p => {
+      const tr = buat('tr', null, tabel);
+      buat('td', p[0], tr);
+      mesin.forEach(m => buat('td', res.rows.filter(r => r.produk === p[0] && r.mesin === m[0]).length || '-', tr));
+      buat('td', p[1], tr);
+    });
+  }
+
+  function muat() {
+    if (!$('pin').value) return $('info').textContent = 'Masukkan PIN admin.';
+    if (!$('tanggal').value) return;
+    $('hasil').textContent = '';
+    $('info').textContent = 'Memuat...';
+    panggilApi({ aksi:'rekap', pin:$('pin').value, periode:$('periode').value, tanggal:$('tanggal').value })
+      .then(tampil)
+      .catch(e => $('info').textContent = e.message);
+  }
+
+  $('tanggal').value = new Date().toLocaleDateString('en-CA');
+  muat();
+</script>
+</body>
+</html>
