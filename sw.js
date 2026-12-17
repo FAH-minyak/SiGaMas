@@ -1,0 +1,25 @@
+// Menyimpan halaman di HP agar bisa dibuka saat offline
+const CACHE = "gagal-kemas-v1";
+const LIB = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+const FILES = ["./", "index.html", "admin.html", "config.js", LIB];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+
+// Ambil versi terbaru dulu; jika offline pakai yang tersimpan
+self.addEventListener("fetch", e => {
+  const url = e.request.url;
+  if (e.request.method !== "GET" || !(url.startsWith(self.location.origin) || url === LIB)) return;
+  e.respondWith(
+    fetch(e.request).then(res => {
+      if (res.ok) {
+        const salinan = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, salinan));
+      }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});
