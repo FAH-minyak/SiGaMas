@@ -54,6 +54,7 @@
       <div class="item"><small>Regu</small><div id="resRegu">-</div></div>
       <div class="item"><small>Tanggal Produksi</small><div id="resTanggal">-</div></div>
       <div class="item"><small>Nomor Mesin</small><div id="resMesin">-</div></div>
+      <div class="item full"><small>Nomor Material</small><div id="resMaterial">-</div></div>
     </div>
 
     <label class="judul" for="berat">Berat Aktual Timbangan (kg)</label>
@@ -75,7 +76,6 @@
     </details>
   </div>
 
-  <a href="admin.html" style="display:block; text-align:center; margin-top:16px; color:#2563eb">📊 Rekap (Admin)</a>
 
 <script>
   const BULAN_MAP = {
@@ -160,6 +160,14 @@
     document.getElementById('btnSync').style.display = n ? 'inline-block' : 'none';
   }
 
+  // Nomor material = 6 digit mulai karakter ke-13 dari teks QR (ubah angka ini jika posisinya berbeda)
+  const POSISI_MATERIAL = 13;
+
+  function ambilMaterial(text) {
+    const m = text.substr(POSISI_MATERIAL - 1, 6);
+    return /^\d{6}$/.test(m) ? m : 'Tidak Terbaca';
+  }
+
   function parseProductionQR(rawText) {
     const text = rawText.trim().toUpperCase();
     const m = text.match(/T(\d)([A-Z])(\d{2})([A-L])(\d{2})(\d{3})/);
@@ -179,12 +187,13 @@
       shift: 'Shift ' + m[1],
       regu: 'Regu ' + m[2],
       tanggalProduksi: m[3] + ' ' + BULAN_MAP[m[4]] + ' 20' + m[5],
-      nomorMesin: m[6]
+      nomorMesin: m[6],
+      nomorMaterial: ambilMaterial(text)
     };
   }
 
   function tampilHasil(d) {
-    const map = { resProduk:'jenisProduk', resShift:'shift', resRegu:'regu', resTanggal:'tanggalProduksi', resMesin:'nomorMesin' };
+    const map = { resProduk:'jenisProduk', resShift:'shift', resRegu:'regu', resTanggal:'tanggalProduksi', resMesin:'nomorMesin', resMaterial:'nomorMaterial' };
     for (const id in map) document.getElementById(id).textContent = d ? d[map[id]] : '-';
   }
 
