@@ -1,13 +1,15 @@
 // Menyimpan halaman di HP agar bisa dibuka saat offline
-const CACHE = "gagal-kemas-v3";
+const CACHE = "gagal-kemas-v4";
 const LIB = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
-const FILES = ["./", "index.html", "gagal.html", "pack.html", "config.js", LIB];
+const FILES = ["./", "index.html", "config.js", LIB];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
+));
 
 // Ambil versi terbaru dulu; jika offline pakai yang tersimpan
 self.addEventListener("fetch", e => {

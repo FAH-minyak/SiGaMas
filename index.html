@@ -2,24 +2,1056 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SiGaMas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#001551">
+  <title>Sistem Input: Gagal Kemas &amp; Berat per Pack</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
+  <script src="config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
   <style>
-    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-    body { margin:0 auto; padding:24px 16px; max-width:480px; background:#f1f5f9; color:#1e293b; }
-    h1 { font-size:22px; margin:0 0 4px; }
-    p { margin:0 0 24px; color:#64748b; }
-    a { display:block; padding:22px 18px; margin-bottom:14px; border-radius:14px; color:#fff; text-decoration:none; font-size:18px; font-weight:bold; }
-    a small { display:block; margin-top:4px; font-size:13px; font-weight:normal; opacity:.9; }
-    .gagal { background:#2563eb; }
-    .pack { background:#7c3aed; }
+    :root {
+      --navy:#001551; --on-navy:#fff;
+      --success:#15803D; --success-c:#DCFCE7; --on-success-c:#14532D;
+      --warn-c:#FEFCE8; --on-warn-c:#713F12; --warn-b:#EAB308;
+      --primary:#0037B0; --primary-c:#1D4ED8; --primary-90:#DCE1FF;
+      --sec-c:#DCE1FF; --on-sec-c:#001551;
+      --err:#BA1A1A; --err-c:#FFDAD6; --on-err-c:#93000A;
+      --bg:#F4F7FC; --on-surface:#1A1B23; --on-var:#434655;
+      --lowest:#FFFFFF; --low:#F3F2FE; --cont:#EDEDF9; --outline-var:#C4C5D7;
+      --f-display:"Wix Madefor Display",system-ui,sans-serif;
+      --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    html { -webkit-text-size-adjust:100%; }
+    body { margin:0; background:var(--bg); color:var(--on-surface); font-family:var(--f-body); font-size:14px; line-height:20px; -webkit-font-smoothing:antialiased; }
+    button, input, textarea { font-family:inherit; }
+    .app { min-height:100vh; display:flex; flex-direction:column; }
+
+    /* ikon */
+    i[data-ic] { display:inline-flex; flex:none; }
+    .ic { width:1em; height:1em; fill:currentColor; display:block; }
+    .ic.sm { font-size:14px; }  .ic.md { font-size:16px; }  .ic.lg { font-size:24px; }
+
+    /* header */
+    .hdr { background:var(--lowest); border-bottom:1px solid var(--outline-var); }
+    .navrow, .strip-in { max-width:896px; margin:0 auto; padding:8px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .backbtn { display:inline-flex; align-items:center; gap:4px; padding:4px; border:0; border-radius:4px; background:none; color:var(--primary); font-size:14px; font-weight:600; letter-spacing:.1px; cursor:pointer; }
+    .backbtn:hover { text-decoration:underline; }
+    .backbtn:focus-visible, .link:focus-visible, .btn:focus-visible, .chip:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+    .backbtn .ic { font-size:16px; }
+    .modtitle { font-size:12px; line-height:16px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--on-var); }
+    .strip { background:var(--navy); color:var(--on-navy); }
+    .strip-left { display:flex; align-items:center; gap:8px; }
+    .lbl { font-size:14px; font-weight:600; letter-spacing:.1px; }
+    .pill { display:inline-flex; align-items:center; padding:4px 8px; border-radius:9999px; background:var(--success); color:#fff; font-size:12px; line-height:16px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; }
+    .pill.off { background:var(--err); }
+    .numbadge { display:inline-flex; align-items:center; padding:4px 8px; border-radius:8px; background:var(--sec-c); color:var(--on-sec-c); font-weight:600; font-variant-numeric:tabular-nums; }
+    .syncbtn { padding:4px 8px; border:0; border-radius:8px; background:var(--warn-b); color:var(--on-warn-c); font-size:12px; line-height:16px; font-weight:600; letter-spacing:.5px; cursor:pointer; }
+    .syncbtn:disabled { opacity:.7; }
+
+    /* isi */
+    main { flex:1; padding:16px; }
+    .content { max-width:896px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+    #pesan { border-radius:12px; padding:8px 16px; }
+    #pesan.ok { background:var(--success-c); color:var(--on-success-c); }
+    #pesan.bad { background:var(--err-c); color:var(--on-err-c); }
+    .card { background:var(--lowest); border:1px solid var(--outline-var); border-radius:16px; padding:16px; box-shadow:0 1px 2px rgba(0,0,0,.05); display:flex; flex-direction:column; gap:16px; }
+    .card.menu { padding:24px; gap:24px; }
+    h1 { margin:0; font-family:var(--f-display); font-size:28px; line-height:34px; letter-spacing:-.25px; font-weight:700; }
+    .sub { margin:4px 0 0; color:var(--on-var); }
+    h2 { margin:0; font-family:var(--f-display); font-size:18px; line-height:26px; letter-spacing:-.1px; font-weight:600; }
+
+    /* menu */
+    .menugrid { display:grid; grid-template-columns:1fr; gap:16px; }
+    .menubtn { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; padding:24px; border:0; border-radius:16px; color:#fff; text-align:left; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.05); transition:background-color .15s ease-out; }
+    .menubtn.blue { background:var(--primary-c); }
+    .menubtn.navy { background:var(--navy); }
+    .menubtn:hover { background:var(--primary); }
+    .menubtn:active { transform:scale(.99); }
+    .menubtn:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+    .menubtn .in { display:flex; align-items:flex-start; gap:16px; }
+    .menubtn .box { width:44px; height:44px; flex:none; border-radius:12px; background:rgba(255,255,255,.15); display:flex; align-items:center; justify-content:center; font-size:24px; }
+    .menubtn .tx { display:flex; flex-direction:column; gap:4px; }
+    .menubtn p { margin:0; opacity:.9; }
+    .menubtn .chev { font-size:16px; transition:transform .15s ease-out; }
+    .menubtn:hover .chev { transform:translateX(4px); }
+
+    /* tombol */
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:16px; border:0; border-radius:12px; font-size:14px; font-weight:600; letter-spacing:.1px; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.05); transition:background-color .15s ease-out; }
+    .btn:active { transform:scale(.99); }
+    .btn .ic { font-size:16px; }
+    .btn-block { width:100%; }
+    .btn-primary { background:var(--primary-c); color:#fff; }
+    .btn-primary:hover { background:var(--primary); }
+    .btn-success { background:var(--success); color:#fff; padding:16px 24px; }
+    .btn-success:hover { opacity:.95; }
+    .btn-sec { background:var(--sec-c); color:var(--on-sec-c); border:1px solid var(--primary); cursor:pointer; }
+    .btn-sec:hover { background:var(--primary-90); }
+    .up { text-transform:uppercase; }
+    .btn:disabled { opacity:.7; }
+    .scanbox { display:flex; flex-direction:column; align-items:center; gap:4px; }
+    .link { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:4px; color:var(--primary); font-weight:600; letter-spacing:.1px; cursor:pointer; background:none; border:0; }
+    .link:hover { text-decoration:underline; }
+    .reader { width:100%; border-radius:12px; overflow:hidden; }
+
+    /* kartu info hasil scan */
+    .info { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .info .c { background:var(--low); border:1px solid var(--outline-var); border-radius:8px; padding:8px 16px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+    .info .c.span2 { grid-column:span 2; }
+    .info .k { font-size:12px; line-height:16px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--on-var); }
+    .info .v { font-size:16px; line-height:24px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .info .v.mono { font-size:14px; line-height:20px; }
+
+    /* isian */
+    .fields { display:flex; flex-direction:column; gap:16px; }
+    .field { display:flex; flex-direction:column; gap:4px; width:100%; }
+    .lbl-lg { font-size:14px; font-weight:600; letter-spacing:.1px; }
+    .scale-input { width:100%; min-width:0; padding:8px 16px; border:2px solid var(--warn-b); border-radius:12px; background:var(--warn-c); color:var(--on-warn-c); text-align:center; font-size:28px; line-height:36px; letter-spacing:-.5px; font-weight:700; font-variant-numeric:tabular-nums; transition:border-color .15s ease-out; }
+    .scale-input:focus, .field textarea:focus, .acc input:focus { outline:2px solid var(--primary); border-color:var(--primary); }
+    .field textarea { width:100%; padding:8px 16px; border:1px solid var(--outline-var); border-radius:8px; background:var(--lowest); color:var(--on-surface); font-size:14px; line-height:20px; resize:vertical; }
+    ::placeholder { color:var(--on-var); opacity:.8; }
+
+    /* bahan */
+    .bahanbox { display:flex; flex-direction:column; gap:16px; padding-top:8px; border-top:1px solid var(--outline-var); }
+    .chips { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+    .chip { display:flex; align-items:center; justify-content:center; gap:4px; padding:16px 8px; border:1px solid var(--outline-var); border-radius:12px; background:var(--lowest); color:var(--on-surface); font-size:14px; font-weight:600; letter-spacing:.1px; cursor:pointer; transition:background-color .15s ease-out; }
+    .chip:hover { background:var(--low); }
+    .chip.on { background:var(--primary-c); border-color:var(--primary); color:#fff; }
+    .chip.span2 { grid-column:span 2; }
+    .cnt { display:inline-flex; align-items:center; justify-content:center; min-width:20px; padding:0 4px; border-radius:9999px; background:var(--sec-c); color:var(--on-sec-c); font-size:12px; line-height:20px; font-variant-numeric:tabular-nums; }
+    .chip.on .cnt { background:#fff; color:var(--primary); }
+    .judul { color:var(--on-var); }
+    .rows { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+    .rd { display:flex; align-items:center; gap:8px; }
+    .rd .no { width:24px; flex:none; font-weight:600; color:var(--on-var); font-variant-numeric:tabular-nums; }
+    .rd img { width:48px; height:48px; flex:none; object-fit:cover; border-radius:8px; background:var(--cont); }
+    .rd .scale-input { flex:1; }
+    .rd .del { width:44px; height:44px; flex:none; border:0; border-radius:8px; background:var(--err-c); color:var(--on-err-c); font-size:14px; font-weight:600; cursor:pointer; }
+    .manual { align-self:flex-start; padding:4px 0; }
+
+    /* akordeon */
+    .lain { display:flex; flex-direction:column; gap:8px; padding-top:8px; border-top:1px solid var(--outline-var); }
+    .acc { width:100%; border:1px solid var(--outline-var); border-radius:12px; background:var(--low); overflow:hidden; }
+    .acc summary { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; cursor:pointer; list-style:none; font-weight:600; letter-spacing:.1px; transition:background-color .15s ease-out; }
+    .acc summary::-webkit-details-marker { display:none; }
+    .acc summary:hover { background:var(--cont); }
+    .acc summary .ic { font-size:16px; color:var(--on-var); transition:transform .15s ease-out; }
+    .acc[open] summary .ic { transform:rotate(180deg); }
+    .acc .body { padding:8px 16px 16px; border-top:1px solid var(--outline-var); background:var(--lowest); }
+    .acc label { display:flex; flex-direction:column; gap:4px; }
+    .acc input { width:100%; padding:8px 16px; border:1px solid var(--outline-var); border-radius:8px; background:var(--lowest); color:var(--on-surface); font-size:14px; line-height:20px; font-weight:600; }
+
+    @media (min-width:768px) {
+      .navrow, .strip-in { padding-left:24px; padding-right:24px; }
+      main { padding:24px; }
+      .card { padding:32px; gap:24px; }
+      .card.menu { padding:32px; }
+      h1 { font-size:36px; line-height:44px; letter-spacing:-.5px; }
+      .menugrid { grid-template-columns:1fr 1fr; }
+      .info { gap:16px; }
+      .scale-input { padding-top:16px; padding-bottom:16px; }
+    }
   </style>
 </head>
 <body>
-  <h1>SiGaMas</h1>
-  <p>Pilih data yang ingin diinput.</p>
-  <a class="gagal" href="gagal.html">📦 Gagal Kemas<small>Scan QR, isi berat dan keterangan</small></a>
-  <a class="pack" href="pack.html">⚖️ Berat per Pack<small>Scan QR, pilih bahan, foto timbangan</small></a>
-  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<div class="app">
+
+  <header class="hdr">
+    <div id="top-nav-row" class="navrow" hidden>
+      <button type="button" class="backbtn" onclick="navigateTo('menu')"><i data-ic="back"></i><span>Menu</span></button>
+      <span id="header-module-title" class="modtitle">Sistem Input</span>
+    </div>
+    <div class="strip">
+      <div class="strip-in">
+        <div class="strip-left">
+          <span id="header-brand-label" class="lbl">Sistem Input</span>
+          <span id="netStatus" class="pill" role="status"><span id="netStatusText">ONLINE</span></span>
+        </div>
+        <div id="header-queue-wrap" class="strip-left" hidden>
+          <span class="lbl">Antrean:</span>
+          <span class="numbadge" role="status"><span id="queueCount">0</span></span>
+          <button type="button" id="btnSync" class="syncbtn" hidden onclick="syncQueue()">Kirim Sekarang</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="content">
+      <div id="pesan" role="status" hidden></div>
+
+      <!-- MENU -->
+      <section id="view-menu">
+        <article class="card menu">
+          <header>
+            <h1>Sistem Input</h1>
+            <p class="sub">Pilih data yang ingin diinput.</p>
+          </header>
+          <nav class="menugrid" aria-label="Menu Utama">
+            <button type="button" class="menubtn blue" onclick="navigateTo('gagal-kemas')">
+              <span class="in">
+                <span class="box"><i data-ic="box"></i></span>
+                <span class="tx"><h2>Gagal Kemas</h2><p>Scan QR, isi berat dan keterangan</p></span>
+              </span>
+              <span class="chev"><i data-ic="chev"></i></span>
+            </button>
+            <button type="button" class="menubtn navy" onclick="navigateTo('berat-pack')">
+              <span class="in">
+                <span class="box"><i data-ic="scale"></i></span>
+                <span class="tx"><h2>Berat per Pack</h2><p>Scan QR, pilih bahan, foto timbangan</p></span>
+              </span>
+              <span class="chev"><i data-ic="chev"></i></span>
+            </button>
+          </nav>
+        </article>
+      </section>
+
+      <!-- GAGAL KEMAS -->
+      <section id="view-gagal-kemas" hidden>
+        <article class="card">
+          <div id="gk-qr"></div>
+          <div class="fields">
+            <label class="field">
+              <span class="lbl-lg">Berat Aktual Timbangan (kg)</span>
+              <input id="gk-berat" class="scale-input" type="text" inputmode="decimal" placeholder="0.00">
+            </label>
+            <label class="field">
+              <span class="lbl-lg">Keterangan</span>
+              <textarea id="gk-keterangan" rows="2" placeholder="Misal: segel bocor, sobek, dll"></textarea>
+            </label>
+          </div>
+          <button type="button" class="btn btn-success btn-block" onclick="simpanGagalKemas()"><i data-ic="check"></i><span class="up">SIMPAN DATA</span></button>
+          <div id="gk-lain" class="lain"></div>
+        </article>
+      </section>
+
+      <!-- BERAT PER PACK -->
+      <section id="view-berat-pack" hidden>
+        <article class="card">
+          <div id="bp-qr"></div>
+
+          <div id="bagianBahan" class="bahanbox" hidden>
+            <div>
+              <span class="lbl-lg">Pilih bahan (boleh lebih dari satu)</span>
+              <div id="tombolBahan" class="chips"></div>
+            </div>
+
+            <div id="boxCatatan" class="field" hidden>
+              <label class="lbl-lg" for="catatan">Catatan kombinasi</label>
+              <textarea id="catatan" rows="2" maxlength="300" placeholder="Misal: minyak + kecap, atau komposisi lain"></textarea>
+            </div>
+
+            <label id="btnFoto" for="fotoTimbangan" class="btn btn-sec btn-block"><i data-ic="scale"></i><span id="btnFotoText">Foto Timbangan</span></label>
+            <input type="file" id="fotoTimbangan" accept="image/*" capture="environment" hidden onchange="bacaTimbangan(this)">
+
+            <div>
+              <span id="judulBaca" class="judul">Berat per pack (gram). Cocokkan dengan layar timbangan.</span>
+              <div id="daftarBaca" class="rows"></div>
+            </div>
+
+            <button type="button" class="link manual" onclick="tambahBaca('', null)"><i data-ic="add" class="sm"></i><span>Ketik angka manual</span></button>
+          </div>
+
+          <button type="button" class="btn btn-success btn-block" onclick="simpanData()"><i data-ic="check"></i><span class="up">SIMPAN DATA</span></button>
+          <div id="bp-lain" class="lain"></div>
+        </article>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+/* Pembaca angka layar timbangan 7-segmen (tanpa library luar). */
+(function (root) {
+  var PAT = { abcdef:'0', bc:'1', abdeg:'2', abcdg:'3', bcfg:'4', acdfg:'5', acdefg:'6', cdefg:'6',
+              abc:'7', abcf:'7', abcdefg:'8', abcdfg:'9', abcfg:'9' };
+  var DEG = Math.PI / 180;
+
+  function median(a) {
+    var s = a.slice().sort(function (x, y) { return x - y; });
+    var n = s.length;
+    return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+  }
+
+  function blur3(g, w, h) {
+    var t = new Uint8Array(g.length), o = new Uint8Array(g.length), x, y, i, s;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x;
+      s = g[i] + g[x > 0 ? i - 1 : i] + g[x < w - 1 ? i + 1 : i];
+      t[i] = s / 3;
+    }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x;
+      s = t[i] + t[y > 0 ? i - w : i] + t[y < h - 1 ? i + w : i];
+      o[i] = s / 3;
+    }
+    return o;
+  }
+
+  // Pelabelan komponen terhubung (8 arah)
+  function labelCC(mask, w, h) {
+    var lab = new Int32Array(w * h), parent = [0], next = 1, x, y, i, a, b, c, d, m;
+    function find(v) { while (parent[v] !== v) { parent[v] = parent[parent[v]]; v = parent[v]; } return v; }
+    function uni(p, q) {
+      p = find(p); q = find(q);
+      if (p !== q) { if (p < q) parent[q] = p; else parent[p] = q; }
+    }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x;
+      if (!mask[i]) continue;
+      a = x > 0 ? lab[i - 1] : 0;
+      b = (x > 0 && y > 0) ? lab[i - w - 1] : 0;
+      c = y > 0 ? lab[i - w] : 0;
+      d = (x < w - 1 && y > 0) ? lab[i - w + 1] : 0;
+      m = a || b || c || d;
+      if (!m) { lab[i] = next; parent.push(next); next++; continue; }
+      lab[i] = m;
+      if (a) uni(m, a); if (b) uni(m, b); if (c) uni(m, c); if (d) uni(m, d);
+    }
+    var map = new Int32Array(next), n = 0;
+    for (i = 1; i < next; i++) if (find(i) === i) map[i] = ++n;
+    var minx = [], miny = [], maxx = [], maxy = [], area = [];
+    for (i = 0; i <= n; i++) { minx.push(1e9); miny.push(1e9); maxx.push(-1); maxy.push(-1); area.push(0); }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x;
+      if (!lab[i]) continue;
+      m = map[find(lab[i])];
+      lab[i] = m;
+      area[m]++;
+      if (x < minx[m]) minx[m] = x; if (x > maxx[m]) maxx[m] = x;
+      if (y < miny[m]) miny[m] = y; if (y > maxy[m]) maxy[m] = y;
+    }
+    return { lab: lab, n: n, minx: minx, miny: miny, maxx: maxx, maxy: maxy, area: area };
+  }
+
+  // Titik-titik gelap yang terkurung di dalam bidang terang (calon segmen angka)
+  function holesOf(lab, w, c, x0, y0, bw, bh, a) {
+    var sub = new Uint8Array(bw * bh), x, y;
+    for (y = 0; y < bh; y++) for (x = 0; x < bw; x++) sub[y * bw + x] = lab[(y0 + y) * w + x0 + x] !== c ? 1 : 0;
+    var L = labelCC(sub, bw, bh), keep = [], j, out = [], px = {}, py = {};
+    for (j = 1; j <= L.n; j++) {
+      var hw = L.maxx[j] - L.minx[j] + 1, hh = L.maxy[j] - L.miny[j] + 1;
+      if (L.minx[j] > 0 && L.miny[j] > 0 && L.maxx[j] + 1 < bw && L.maxy[j] + 1 < bh &&
+          L.area[j] >= 12 && L.area[j] < 0.1 * a) { keep[j] = true; px[j] = []; py[j] = []; }
+    }
+    for (y = 0; y < bh; y++) for (x = 0; x < bw; x++) {
+      j = L.lab[y * bw + x];
+      if (j && keep[j]) { px[j].push(x + x0); py[j].push(y + y0); }
+    }
+    for (j = 1; j <= L.n; j++) if (keep[j]) out.push({ x: px[j], y: py[j] });
+    return out;
+  }
+
+  function rentangT(gray, total) {
+    var hist = new Int32Array(256), acc = 0, lo = 60, hi = 245, i;
+    for (i = 0; i < total; i++) hist[gray[i]]++;
+    for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.3) { lo = Math.max(60, Math.floor(i / 10) * 10); break; } }
+    acc = 0;
+    for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.003) { hi = Math.min(245, i); break; } }
+    return [lo, hi];
+  }
+
+  function kandidatDi(gray, w, h, T) {
+    var out = [], total = w * h, i, c, m = new Uint8Array(total);
+    for (i = 0; i < total; i++) m[i] = gray[i] > T ? 1 : 0;
+    var L = labelCC(m, w, h);
+    for (c = 1; c <= L.n; c++) {
+      var bw = L.maxx[c] - L.minx[c] + 1, bh = L.maxy[c] - L.miny[c] + 1, a = L.area[c];
+      if (a < 0.004 * total || a > 0.4 * total || a / (bw * bh) < 0.35) continue;
+      var hs = holesOf(L.lab, w, c, L.minx[c], L.miny[c], bw, bh, a);
+      if (hs.length >= 2) out.push({ T: T, holes: hs });
+    }
+    return out;
+  }
+
+  function rotPts(p, rot) {
+    var n = p.x.length, x = new Array(n), y = new Array(n), i;
+    for (i = 0; i < n; i++) {
+      if (rot === 0) { x[i] = p.x[i]; y[i] = p.y[i]; }
+      else if (rot === 90) { x[i] = -p.y[i]; y[i] = p.x[i]; }
+      else if (rot === 180) { x[i] = -p.x[i]; y[i] = -p.y[i]; }
+      else { x[i] = p.y[i]; y[i] = -p.x[i]; }
+    }
+    return { x: x, y: y };
+  }
+
+  function momen(p) {
+    var n = p.x.length, cx = 0, cy = 0, i;
+    for (i = 0; i < n; i++) { cx += p.x[i]; cy += p.y[i]; }
+    cx /= n; cy /= n;
+    var sxx = 0, syy = 0, sxy = 0, dx, dy;
+    for (i = 0; i < n; i++) { dx = p.x[i] - cx; dy = p.y[i] - cy; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    sxx /= n; syy /= n; sxy /= n;
+    var th = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    var tr = (sxx + syy) / 2, df = Math.sqrt(Math.pow((sxx - syy) / 2, 2) + sxy * sxy);
+    var e1 = tr + df, e2 = tr - df;
+    var ang = Math.atan2(Math.cos(th), Math.sin(th)) / DEG;
+    if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+    var L = 4 * Math.sqrt(Math.max(e1, 0)), W = 4 * Math.sqrt(Math.max(e2, 1e-6));
+    return { p: p, cx: cx, cy: cy, area: n, ang: ang, L: L, W: W, el: L / W };
+  }
+
+  function dilErode(g, w, h) {
+    var t = new Uint8Array(g.length), o = new Uint8Array(g.length), x, y, i, dx, dy, v;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      v = 0;
+      for (dy = -1; dy <= 1 && !v; dy++) for (dx = -1; dx <= 1; dx++) {
+        if (x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h && g[(y + dy) * w + x + dx]) { v = 1; break; }
+      }
+      t[y * w + x] = v;
+    }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      v = 1;
+      for (dy = -1; dy <= 1 && v; dy++) for (dx = -1; dx <= 1; dx++) {
+        if (x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h || !t[(y + dy) * w + x + dx]) { v = 0; break; }
+      }
+      o[y * w + x] = v;
+    }
+    return o;
+  }
+
+  function decode(holes, rot) {
+    var comps = holes.map(function (p) { return momen(rotPts(p, rot)); });
+    var el = comps.filter(function (c) { return c.el >= 1.8 && c.area >= 20; });
+    if (el.length < 2) return null;
+    var Lref = median(el.map(function (c) { return c.L; }));
+    var seg = el.filter(function (c) { return c.L >= 0.45 * Lref && c.L <= 1.9 * Lref; });
+    var ver = seg.filter(function (c) { return Math.abs(c.ang) < 45; });
+    var hor = seg.filter(function (c) { return Math.abs(c.ang) >= 45; });
+    if (ver.length < 2) return null;
+    var Lv = median(ver.map(function (c) { return c.L; }));
+    ver = ver.filter(function (c) { return c.L >= 0.6 * Lv; });
+    if (ver.length < 2) return null;
+    var av = median(ver.map(function (c) { return c.ang; }));
+    var ah = hor.length ? median(hor.map(function (c) { return c.ang > 0 ? c.ang : c.ang + 180; })) : av + 98;
+    var dvx = Math.sin(av * DEG), dvy = Math.cos(av * DEG), dhx = Math.sin(ah * DEG), dhy = Math.cos(ah * DEG);
+    if (dhx < 0) { dhx = -dhx; dhy = -dhy; }
+    if (dvy < 0) { dvx = -dvx; dvy = -dvy; }
+    var det = dhx * dvy - dvx * dhy;
+    if (Math.abs(det) < 0.25) return null;
+    var keep = ver.concat(hor), us = [], vs = [], i, k;
+    for (k = 0; k < keep.length; k++) {
+      var p = keep[k].p;
+      for (i = 0; i < p.x.length; i++) {
+        us.push((dvy * p.x[i] - dvx * p.y[i]) / det);
+        vs.push((-dhy * p.x[i] + dhx * p.y[i]) / det);
+      }
+    }
+    var umin = Math.min.apply(null, us), vmin = Math.min.apply(null, vs);
+    var W = 0, H = 0;
+    for (i = 0; i < us.length; i++) {
+      us[i] = Math.round(us[i] - umin); vs[i] = Math.round(vs[i] - vmin);
+      if (us[i] > W) W = us[i]; if (vs[i] > H) H = vs[i];
+    }
+    W += 3; H += 3;
+    if (W > 3000 || H > 3000) return null;
+    var g0 = new Uint8Array(W * H);
+    for (i = 0; i < us.length; i++) g0[vs[i] * W + us[i]] = 1;
+    var g = dilErode(g0, W, H), x, y;
+    var col = new Uint8Array(W), rowAny = [];
+    for (y = 0; y < H; y++) { rowAny[y] = 0; for (x = 0; x < W; x++) if (g[y * W + x]) { col[x] = 1; rowAny[y] = 1; } }
+    var vt = -1, vb = -1;
+    for (y = 0; y < H; y++) if (rowAny[y]) { if (vt < 0) vt = y; vb = y; }
+    var Hd = vb - vt + 1, gapmin = Math.max(2, Math.floor(0.1 * H)), clus = [], start = -1, last = -1, gap = 0;
+    for (x = 0; x < W; x++) {
+      if (col[x]) { if (start < 0) start = x; last = x; gap = 0; }
+      else if (start >= 0) { gap++; if (gap >= gapmin) { clus.push([start, last]); start = -1; } }
+    }
+    if (start >= 0) clus.push([start, last]);
+    var info = [];
+    clus.forEach(function (cl) {
+      var r0 = -1, r1 = -1;
+      for (y = 0; y < H; y++) {
+        var any = 0;
+        for (x = cl[0]; x <= cl[1]; x++) if (g[y * W + x]) { any = 1; break; }
+        if (any) { if (r0 < 0) r0 = y; r1 = y; }
+      }
+      if (r1 - r0 + 1 >= 0.6 * Hd) info.push([cl[0], cl[1]]);
+    });
+    if (!info.length) return null;
+    var Wref = Math.max.apply(null, info.map(function (c) { return c[1] - c[0] + 1; }));
+    if (Wref < 0.3 * Hd) Wref = 0.5 * Hd;
+
+    function cover(ca, cw, x0, x1, y0, y1, horiz) {
+      var xa = Math.round(ca + x0 * cw), xb = Math.max(Math.round(ca + x1 * cw), xa + 1);
+      var ya = Math.round(vt + y0 * Hd), yb = Math.max(Math.round(vt + y1 * Hd), ya + 1);
+      var n = horiz ? xb - xa : yb - ya, hit = 0, a, b, any;
+      if (n <= 0) return 0;
+      for (a = 0; a < n; a++) {
+        any = 0;
+        if (horiz) { for (b = ya; b < yb; b++) if (xa + a >= 0 && xa + a < W && b >= 0 && b < H && g[b * W + xa + a]) { any = 1; break; } }
+        else { for (b = xa; b < xb; b++) if (b >= 0 && b < W && ya + a >= 0 && ya + a < H && g[(ya + a) * W + b]) { any = 1; break; } }
+        hit += any;
+      }
+      return hit / n;
+    }
+    // titik desimal: komponen kecil, bulat, di dekat garis dasar, di antara dua digit
+    var keepSet = keep, medArea = median(keep.map(function (c) { return c.area; })),
+        medW = median(keep.map(function (c) { return c.W; })), dots = [];
+    comps.forEach(function (c) {
+      if (keepSet.indexOf(c) >= 0 || c.area < 0.1 * medArea || c.area > 0.9 * medArea || c.el >= 2.3 || c.W < 0.5 * medW) return;
+      var du = (dvy * c.cx - dvx * c.cy) / det - umin, dv = (-dhy * c.cx + dhx * c.cy) / det - vmin;
+      if (dv >= vt + 0.75 * Hd && dv <= vb + 0.15 * Hd) dots.push(du);
+    });
+    var digs = '', ki = 0;
+    info.forEach(function (cl) {
+      var w = cl[1] - cl[0] + 1, ca = w >= 0.6 * Wref ? cl[0] : cl[1] - Wref + 1, cw = Wref;
+      var Z = { a: cover(ca, cw, .28, .72, 0, .14, 1), g: cover(ca, cw, .28, .72, .43, .57, 1),
+                d: cover(ca, cw, .28, .72, .86, 1, 1), f: cover(ca, cw, 0, .28, .22, .42, 0),
+                b: cover(ca, cw, .72, 1, .22, .42, 0), e: cover(ca, cw, 0, .28, .58, .78, 0),
+                c: cover(ca, cw, .72, 1, .58, .78, 0) };
+      var lit = '';
+      'abcdefg'.split('').forEach(function (k) { if (Z[k] > 0.7) lit += k; });
+      digs += PAT[lit] || '?';
+      var nxt = info[ki + 1];
+      if (nxt) {
+        var hasDot = dots.some(function (du) { return du > cl[1] - 0.2 * Wref && du < nxt[0] + 0.1 * Wref; });
+        if (hasDot) digs += '.';
+      }
+      ki++;
+    });
+    return { digits: digs, comps: keep.length };
+  }
+
+  var ROTS = [[0, 0], [270, 6], [90, 6], [180, 10]];
+
+  function bacaLcd(gray0, w, h) {
+    var gray = blur3(gray0, w, h), rg = rentangT(gray, w * h), votes = {}, T, ci, ri, keys, cands;
+    for (T = rg[0]; T <= rg[1]; T += 10) {
+      cands = kandidatDi(gray, w, h, T);
+      for (ci = 0; ci < cands.length; ci++) for (ri = 0; ri < ROTS.length; ri++) {
+        var r = decode(cands[ci].holes, ROTS[ri][0]);
+        if (!r || r.digits.indexOf('?') >= 0 || r.digits.length > 6) continue;
+        votes[r.digits] = (votes[r.digits] || 0) + Math.max(1, r.digits.length * r.digits.length * 6 + Math.min(r.comps, 12) - ROTS[ri][1]);
+      }
+      keys = Object.keys(votes).sort(function (a, b) { return votes[b] - votes[a]; });
+      if (keys.length && votes[keys[0]] >= 80 && votes[keys[0]] >= 3 * (keys.length > 1 ? votes[keys[1]] : 0)) break;
+    }
+    if (!keys || !keys.length || votes[keys[0]] < 20) return null;
+    var balik = keys[0].split('').reverse().join(''), lain = 0;
+    keys.slice(1).forEach(function (k) { if (k !== balik && votes[k] > lain) lain = votes[k]; });
+    return { teks: keys[0], skor: votes[keys[0]], lain: lain, votes: votes };
+  }
+
+  root.bacaLcd = bacaLcd;
+  if (typeof module !== 'undefined') module.exports = { bacaLcd: bacaLcd };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+  var el = function (id) { return document.getElementById(id); };
+
+  // ---- Ikon (SVG bawaan, tetap tampil saat offline) ----
+  var IKON = {
+    back:  'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+    chev:  'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+    more:  'M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z',
+    add:   'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+    check: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+    cam:   'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z',
+    qr:    'M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z',
+    box:   'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z',
+    scale: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5zm7 2.2a4.8 4.8 0 0 0-4.8 4.8h2a2.8 2.8 0 0 1 2.8-2.8c.5 0 .95.13 1.34.36l-1.84 3.1 1.72 1.02 1.9-3.2c.43.5.68 1.15.68 1.82h2A4.8 4.8 0 0 0 12 7.2z'
+  };
+  function pasangIkon(root) {
+    (root || document).querySelectorAll('i[data-ic]').forEach(function (e) {
+      if (e.firstChild) return;
+      var cls = 'ic' + (e.classList.contains('sm') ? ' sm' : '');
+      e.innerHTML = '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IKON[e.getAttribute('data-ic') === 'more' ? 'more' : e.getAttribute('data-ic')] + '"/></svg>';
+    });
+  }
+
+  // ---- Modul, antrean, status ----
+  var MOD = ['gk', 'bp'];
+  var KONF = {
+    gk: { kunci: 'gk_sync_queue', aksi: 'simpan' },
+    bp: { kunci: 'bp_sync_queue', aksi: 'simpan_pack' }
+  };
+  var BULAN_MAP = {
+    A:'Januari', B:'Februari', C:'Maret', D:'April', E:'Mei', F:'Juni',
+    G:'Juli', H:'Agustus', I:'September', J:'Oktober', K:'November', L:'Desember'
+  };
+  var parsed = { gk: null, bp: null };
+  var cadangan = { gk: [], bp: [] }; // dipakai jika localStorage diblokir browser
+  var sedangKirim = false;
+  var kamera = null; // { inst, m }
+  var viewAktif = 'menu';
+
+  function bacaAntrean(m) {
+    try { return JSON.parse(localStorage.getItem(KONF[m].kunci) || '[]'); }
+    catch (e) { return cadangan[m]; }
+  }
+  function tulisAntrean(m, q) {
+    cadangan[m] = q;
+    try { localStorage.setItem(KONF[m].kunci, JSON.stringify(q)); }
+    catch (e) { tampilPesan('Penyimpanan HP diblokir. Jangan tutup halaman sebelum antrean 0.', false); }
+  }
+  function totalAntrean() { return bacaAntrean('gk').length + bacaAntrean('bp').length; }
+
+  function tampilPesan(teks, sukses) {
+    var p = el('pesan');
+    p.textContent = teks;
+    p.hidden = false;
+    p.className = sukses ? 'ok' : 'bad';
+  }
+
+  function updateStatus() {
+    var badge = el('netStatus');
+    el('netStatusText').textContent = navigator.onLine ? 'ONLINE' : 'OFFLINE (Lokal)';
+    badge.className = 'pill' + (navigator.onLine ? '' : ' off');
+    var n = totalAntrean();
+    el('queueCount').textContent = n;
+    el('btnSync').hidden = !n;
+  }
+
+  function ambilKode() {
+    try { var k = localStorage.getItem('gk_kode'); if (k) return k; } catch (e) {}
+    return (el('gk-kode').value || el('bp-kode').value || '').trim();
+  }
+  function simpanKode(v) {
+    v = v.trim();
+    try { localStorage.setItem('gk_kode', v); } catch (e) {}
+    el('gk-kode').value = v; el('bp-kode').value = v;
+    syncQueue();
+  }
+  function bukaKode() { el('gk-kodeBox').open = true; el('bp-kodeBox').open = true; }
+
+  // ---- Navigasi satu halaman ----
+  function viewDariHash() {
+    var v = (location.hash || '').replace('#', '');
+    return (v === 'gagal-kemas' || v === 'berat-pack') ? v : 'menu';
+  }
+  function tampilView(view) {
+    tutupKamera();
+    viewAktif = view;
+    ['menu', 'gagal-kemas', 'berat-pack'].forEach(function (v) { el('view-' + v).hidden = (v !== view); });
+    el('pesan').hidden = true;
+    var menu = view === 'menu';
+    el('top-nav-row').hidden = menu;
+    el('header-queue-wrap').hidden = menu;
+    el('header-brand-label').textContent = menu ? 'Sistem Input' : 'Status:';
+    if (!menu) el('header-module-title').textContent = view === 'gagal-kemas' ? 'Gagal Kemas' : 'Berat per Pack';
+    window.scrollTo(0, 0);
+  }
+  function navigateTo(view) {
+    if (view !== viewAktif) { try { history.pushState({ v: view }, '', '#' + view); } catch (e) {} }
+    tampilView(view);
+  }
+  window.addEventListener('popstate', function () { tampilView(viewDariHash()); });
+
+  // ---- Blok bersama: scan QR + hasil, dan kode operator ----
+  function blokQr(m) {
+    return '' +
+      '<div class="scanbox">' +
+        '<button id="' + m + '-btnScan" type="button" class="btn btn-primary btn-block" onclick="toggleScanner(\'' + m + '\')"><i data-ic="qr"></i><span id="' + m + '-scanText">Scan QR Code Kemasan</span></button>' +
+        '<label for="' + m + '-fotoQr" class="link"><i data-ic="cam" class="sm"></i><span>Kamera tidak bisa? Pakai foto QR</span></label>' +
+        '<input type="file" id="' + m + '-fotoQr" accept="image/*" capture="environment" hidden onchange="bacaFoto(\'' + m + '\', this)">' +
+        '<div id="' + m + '-reader" class="reader" hidden></div>' +
+      '</div>' +
+      '<div class="info" style="margin-top:16px">' +
+        '<div class="c span2"><span class="k">JENIS PRODUK</span><span class="v" id="' + m + '-produk">-</span></div>' +
+        '<div class="c"><span class="k">SHIFT</span><span class="v" id="' + m + '-shift">-</span></div>' +
+        '<div class="c"><span class="k">REGU</span><span class="v" id="' + m + '-regu">-</span></div>' +
+        '<div class="c"><span class="k">TANGGAL PRODUKSI</span><span class="v" id="' + m + '-tanggal">-</span></div>' +
+        '<div class="c"><span class="k">NOMOR MESIN</span><span class="v" id="' + m + '-mesin">-</span></div>' +
+        '<div class="c span2"><span class="k">NOMOR MATERIAL</span><span class="v mono" id="' + m + '-material">-</span></div>' +
+      '</div>';
+  }
+  function blokLain(m) {
+    return '' +
+      '<details id="' + m + '-kodeBox" class="acc">' +
+        '<summary><span>Kode operator</span><i data-ic="more"></i></summary>' +
+        '<div class="body"><label><span class="lbl-lg">ID / Kode Operator</span>' +
+        '<input id="' + m + '-kode" type="password" placeholder="Isi sekali di HP ini" onchange="simpanKode(this.value)"></label></div>' +
+      '</details>' +
+      '<details class="acc">' +
+        '<summary><span>Teks Mentah QR Code</span><i data-ic="more"></i></summary>' +
+        '<div class="body"><label><span class="lbl-lg">Input / Cek Teks Mentah QR Code</span>' +
+        '<input type="text" id="' + m + '-raw" placeholder="Tempel teks QR lalu tekan Enter" onchange="terapkanQr(\'' + m + '\', this.value)"></label></div>' +
+      '</details>';
+  }
+
+  // ---- Pembacaan teks QR ----
+  var POSISI_MATERIAL = 13; // nomor material = 6 digit mulai karakter ke-13 (ubah jika posisinya berbeda)
+  function ambilMaterial(text) {
+    var m = text.substr(POSISI_MATERIAL - 1, 6);
+    return /^\d{6}$/.test(m) ? m : 'Tidak Terbaca';
+  }
+  function parseProductionQR(rawText) {
+    var text = rawText.trim().toUpperCase();
+    var m = text.match(/T(\d)([A-Z])(\d{2})([A-L])(\d{2})(\d{3})/);
+    if (!m) return null;
+    var jenisProduk = 'Tidak Terbaca';
+    var sisa = text.slice(m.index + m[0].length);
+    var prod = sisa.match(/0{4,}([A-Z0-9-]+?)(?=1011|0000|$)/);
+    if (prod) jenisProduk = prod[1];
+    else {
+      var fallback = sisa.match(/[A-Z]{2,}[A-Z0-9-]*/);
+      if (fallback) jenisProduk = fallback[0];
+    }
+    return {
+      jenisProduk: jenisProduk,
+      shift: 'Shift ' + m[1],
+      regu: 'Regu ' + m[2],
+      tanggalProduksi: m[3] + ' ' + BULAN_MAP[m[4]] + ' 20' + m[5],
+      nomorMesin: m[6],
+      nomorMaterial: ambilMaterial(text)
+    };
+  }
+  function tampilHasil(m, d) {
+    var map = { produk:'jenisProduk', shift:'shift', regu:'regu', tanggal:'tanggalProduksi', mesin:'nomorMesin', material:'nomorMaterial' };
+    for (var k in map) el(m + '-' + k).textContent = d ? d[map[k]] : '-';
+    if (m === 'bp') el('bagianBahan').hidden = !d;
+  }
+  function terapkanQr(m, teks) {
+    el(m + '-raw').value = teks;
+    parsed[m] = parseProductionQR(teks);
+    tampilHasil(m, parsed[m]);
+    if (!parsed[m]) return tampilPesan('Format QR tidak sesuai pola produksi.', false);
+    if (m === 'bp') { resetBahan(); tampilPesan('QR terbaca. Pilih bahan, lalu foto timbangan.', true); }
+    else tampilPesan('QR terbaca. Isi berat timbangan.', true);
+  }
+
+  // ---- Kamera QR ----
+  async function tutupKamera() {
+    var k = kamera;
+    kamera = null;
+    if (!k) return;
+    try { await k.inst.stop(); k.inst.clear(); } catch (e) {}
+    el(k.m + '-reader').hidden = true;
+    el(k.m + '-scanText').textContent = 'Scan QR Code Kemasan';
+  }
+  async function toggleScanner(m) {
+    if (kamera) { var sama = kamera.m === m; await tutupKamera(); if (sama) return; }
+    if (typeof Html5Qrcode === 'undefined') return tampilPesan('Library QR gagal dimuat. Cek internet lalu muat ulang.', false);
+    var btn = el(m + '-btnScan');
+    btn.disabled = true;
+    el(m + '-reader').hidden = false;
+    try {
+      var inst = new Html5Qrcode(m + '-reader');
+      kamera = { inst: inst, m: m };
+      await inst.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 240, height: 240 } }, function (teks) {
+        if (!kamera || kamera.m !== m) return;
+        if (navigator.vibrate) navigator.vibrate(100);
+        terapkanQr(m, teks);
+        if (parsed[m]) tutupKamera().then(function () { if (m === 'gk') el('gk-berat').focus(); });
+      });
+      el(m + '-scanText').textContent = 'Tutup Kamera';
+    } catch (e) {
+      kamera = null;
+      el(m + '-reader').hidden = true;
+      tampilPesan('Kamera gagal dibuka. Izinkan akses kamera, atau pakai foto QR.', false);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  // Perkecil foto: foto kamera HP yang sangat besar sering gagal dibaca
+  async function perkecil(file) {
+    var img = await createImageBitmap(file);
+    var skala = Math.min(1, 1200 / Math.max(img.width, img.height));
+    var c = document.createElement('canvas');
+    c.width = Math.round(img.width * skala);
+    c.height = Math.round(img.height * skala);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    var blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.92); });
+    return new File([blob], 'qr.jpg', { type: 'image/jpeg' });
+  }
+  async function bacaFoto(m, input) {
+    var file = input.files[0];
+    if (!file) return;
+    await tutupKamera();
+    parsed[m] = null;
+    tampilHasil(m, null);
+    tampilPesan('Membaca QR...', true);
+    try {
+      if (typeof Html5Qrcode === 'undefined') throw new Error('library');
+      var scanner = new Html5Qrcode(m + '-reader');
+      var teks;
+      try { teks = await scanner.scanFile(await perkecil(file), false); }
+      catch (e) { teks = await scanner.scanFile(file, false); }
+      terapkanQr(m, teks);
+    } catch (e) {
+      tampilPesan(e.message === 'library'
+        ? 'Library QR gagal dimuat. Cek internet lalu muat ulang.'
+        : 'QR tidak terbaca. Foto lebih dekat, terang, dan fokus.', false);
+    } finally {
+      input.value = '';
+    }
+  }
+
+  // ---- GAGAL KEMAS ----
+  function simpanGagalKemas() {
+    if (!parsed.gk) return tampilPesan('Scan QR Code kemasan terlebih dahulu!', false);
+    var berat = Number(el('gk-berat').value.trim().replace(',', '.'));
+    if (!(berat > 0)) return tampilPesan('Masukkan berat timbangan yang valid!', false);
+
+    var record = Object.assign({
+      id: 'GK-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      waktuMs: Date.now(),
+      berat: berat,
+      keterangan: el('gk-keterangan').value.trim() || '-'
+    }, parsed.gk);
+    tulisAntrean('gk', bacaAntrean('gk').concat(record));
+
+    parsed.gk = null;
+    tampilHasil('gk', null);
+    ['gk-raw', 'gk-berat', 'gk-keterangan'].forEach(function (id) { el(id).value = ''; });
+    tampilPesan('Data masuk antrean.', true);
+    syncQueue();
+  }
+
+  // ---- BERAT PER PACK: baca angka timbangan dari foto ----
+  function muatGambar(file) {
+    return new Promise(function (ok, gagal) {
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () { URL.revokeObjectURL(url); ok(im); };
+      im.onerror = function () { URL.revokeObjectURL(url); gagal(new Error('gambar')); };
+      im.src = url;
+    });
+  }
+  function grayDari(im, sisi) {
+    var asli = Math.max(im.naturalWidth, im.naturalHeight);
+    var skala = (asli < 1000 ? 1200 : sisi) / asli;
+    var w = Math.max(1, Math.round(im.naturalWidth * skala)), h = Math.max(1, Math.round(im.naturalHeight * skala));
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(im, 0, 0, w, h);
+    var d = ctx.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+    for (var i = 0, k = 0; k < g.length; i += 4, k++) g[k] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    return { g: g, w: w, h: h };
+  }
+  // Coba cepat dulu (1100 px); kalau kurang yakin, ulangi lebih teliti (1400 px)
+  async function bacaAngkaFoto(file) {
+    var im = await muatGambar(file), terbaik = null, sisiList = [1100, 1400];
+    for (var s = 0; s < sisiList.length; s++) {
+      await new Promise(function (r) { setTimeout(r, 30); });
+      var x = grayDari(im, sisiList[s]);
+      var r = bacaLcd(x.g, x.w, x.h);
+      if (r && (!terbaik || r.skor > terbaik.skor)) terbaik = r;
+      if (terbaik && terbaik.skor >= 40) break;
+    }
+    return terbaik;
+  }
+
+  // ---- BERAT PER PACK: bahan dan bacaan ----
+  var BAHAN = ['Minyak', 'Kecap', 'Sambal', 'SI', 'Kombinasi'];
+  var DAFTAR_BAHAN = 'Minyak, Kecap, Sambal, SI, atau Kombinasi';
+  var bahanAktif = null;
+  var baca = kosongBaca(); // tiap isi: { nilai, foto }
+
+  function kosongBaca() {
+    var o = {};
+    BAHAN.forEach(function (b) { o[b] = []; });
+    return o;
+  }
+  function resetBahan() {
+    BAHAN.forEach(function (b) { baca[b].forEach(function (r) { if (r.foto) URL.revokeObjectURL(r.foto); }); });
+    baca = kosongBaca();
+    el('catatan').value = '';
+    bahanAktif = null;
+    renderBahan();
+  }
+  function pilihBahan(b) { bahanAktif = b; renderBahan(); }
+  function tambahBaca(nilai, foto) {
+    if (!bahanAktif) return tampilPesan('Pilih bahan dulu (' + DAFTAR_BAHAN + ').', false);
+    baca[bahanAktif].push({ nilai: nilai, foto: foto });
+    renderBahan();
+  }
+
+  function renderBahan() {
+    var tombol = el('tombolBahan');
+    tombol.textContent = '';
+    BAHAN.forEach(function (b, idx) {
+      var t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'chip' + (b === bahanAktif ? ' on' : '') + ((idx === BAHAN.length - 1 && BAHAN.length % 2) ? ' span2' : '');
+      t.appendChild(document.createTextNode(b));
+      if (baca[b].length) {
+        var n = document.createElement('span');
+        n.className = 'cnt';
+        n.textContent = baca[b].length;
+        t.appendChild(n);
+      }
+      t.onclick = function () { pilihBahan(b); };
+      tombol.appendChild(t);
+    });
+
+    el('boxCatatan').hidden = bahanAktif !== 'Kombinasi';
+    el('btnFotoText').textContent = bahanAktif ? 'Foto Timbangan ' + bahanAktif : 'Foto Timbangan';
+    el('judulBaca').textContent = bahanAktif
+      ? 'Berat per pack ' + bahanAktif + ' (gram). Cocokkan dengan layar timbangan.'
+      : 'Pilih bahan di atas untuk mulai.';
+
+    var daftar = el('daftarBaca');
+    daftar.textContent = '';
+    (bahanAktif ? baca[bahanAktif] : []).forEach(function (r, idx) {
+      var baris = document.createElement('div');
+      baris.className = 'rd';
+      var no = document.createElement('b');
+      no.className = 'no';
+      no.textContent = (idx + 1) + '.';
+      baris.appendChild(no);
+      if (r.foto) {
+        var im = document.createElement('img');
+        im.src = r.foto;
+        im.alt = '';
+        baris.appendChild(im);
+      }
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'decimal';
+      inp.placeholder = '0';
+      inp.className = 'scale-input';
+      inp.value = r.nilai;
+      inp.oninput = function () { r.nilai = inp.value; };
+      baris.appendChild(inp);
+      var hapus = document.createElement('button');
+      hapus.type = 'button';
+      hapus.className = 'del';
+      hapus.textContent = '\u2715';
+      hapus.setAttribute('aria-label', 'Hapus');
+      hapus.onclick = function () {
+        if (r.foto) URL.revokeObjectURL(r.foto);
+        baca[bahanAktif].splice(idx, 1);
+        renderBahan();
+      };
+      baris.appendChild(hapus);
+      daftar.appendChild(baris);
+    });
+  }
+
+  async function bacaTimbangan(input) {
+    var file = input.files[0];
+    if (!file) return;
+    if (!bahanAktif) {
+      input.value = '';
+      return tampilPesan('Pilih bahan dulu (' + DAFTAR_BAHAN + ').', false);
+    }
+    var bahan = bahanAktif;
+    var foto = URL.createObjectURL(file);
+    tampilPesan('Membaca angka timbangan...', true);
+
+    var nilai = '';
+    try {
+      var r = await bacaAngkaFoto(file);
+      if (!r) throw new Error('kosong');
+      nilai = r.teks;
+      tampilPesan(bahan + ': terbaca ' + nilai + ' gram' + (r.lain >= 0.6 * r.skor ? ' (kurang yakin)' : '') + '. Cocokkan dengan layar timbangan.', true);
+    } catch (e) {
+      tampilPesan('Angka tidak terbaca. Ketik manual, atau hapus lalu foto ulang dengan layar timbangan besar dan terang di dalam foto.', false);
+    } finally {
+      input.value = '';
+    }
+    baca[bahan].push({ nilai: nilai, foto: foto });
+    if (bahan === bahanAktif) renderBahan(); else renderBahan();
+  }
+
+  function simpanData() {
+    if (!parsed.bp) return tampilPesan('Scan QR Code kemasan terlebih dahulu!', false);
+
+    var items = [];
+    var dasar = 'BP-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+    var waktu = Date.now();
+    var catatan = el('catatan').value.trim().slice(0, 300);
+    for (var bi = 0; bi < BAHAN.length; bi++) {
+      var b = BAHAN[bi];
+      var ada = baca[b].filter(function (r) { return String(r.nilai).trim() !== ''; });
+      if (ada.length < baca[b].length) {
+        pilihBahan(b);
+        return tampilPesan('Ada isian ' + b + ' yang masih kosong. Isi atau hapus (\u2715).', false);
+      }
+      for (var n = 0; n < ada.length; n++) {
+        var angka = Number(String(ada[n].nilai).trim().replace(',', '.'));
+        if (!(angka > 0)) {
+          pilihBahan(b);
+          return tampilPesan('Angka ' + b + ' nomor ' + (n + 1) + ' tidak valid.', false);
+        }
+        items.push(Object.assign({
+          id: dasar + '-' + b + '-' + (n + 1),
+          waktuMs: waktu,
+          bahan: b,
+          urutan: n + 1,
+          berat: angka,
+          catatan: b === 'Kombinasi' ? catatan : ''
+        }, parsed.bp));
+      }
+    }
+    if (!items.length) return tampilPesan('Belum ada angka timbangan. Pilih bahan lalu foto timbangan.', false);
+
+    tulisAntrean('bp', bacaAntrean('bp').concat(items));
+
+    parsed.bp = null;
+    tampilHasil('bp', null);
+    el('bp-raw').value = '';
+    resetBahan();
+
+    tampilPesan(items.length + ' data masuk antrean.', true);
+    syncQueue();
+  }
+
+  // ---- Kirim antrean ke Google Sheet ----
+  async function syncQueue() {
+    updateStatus();
+    if (sedangKirim || !totalAntrean()) return;
+    if (!navigator.onLine) return tampilPesan('Offline. Data tersimpan di HP.', false);
+    var kode = ambilKode();
+    if (!kode) {
+      bukaKode();
+      return tampilPesan('Isi kode operator di bagian bawah agar data terkirim.', false);
+    }
+
+    sedangKirim = true;
+    var btn = el('btnSync');
+    btn.disabled = true;
+    btn.textContent = 'Mengirim...';
+    var lanjut = false, terkirim = false;
+
+    try {
+      for (var i = 0; i < MOD.length; i++) {
+        var m = MOD[i], q = bacaAntrean(m).slice(0, 100);
+        if (!q.length) continue;
+        var res = await panggilApi({ aksi: KONF[m].aksi, kode: kode, items: q });
+        var sisa = bacaAntrean(m).filter(function (r) { return res.savedIds.indexOf(r.id) === -1; });
+        tulisAntrean(m, sisa);
+        if (sisa.length) lanjut = true;
+        terkirim = true;
+      }
+      if (terkirim) tampilPesan('Data tersimpan di Google Sheet.', true);
+    } catch (e) {
+      lanjut = false;
+      if (e.message.indexOf('Kode operator') !== -1) bukaKode();
+      tampilPesan('Gagal kirim: ' + e.message + ' Data masih di antrean.', false);
+    } finally {
+      sedangKirim = false;
+      btn.disabled = false;
+      btn.textContent = 'Kirim Sekarang';
+      updateStatus();
+    }
+    if (lanjut) syncQueue();
+  }
+
+  // ---- Mulai ----
+  el('gk-qr').innerHTML = blokQr('gk');
+  el('bp-qr').innerHTML = blokQr('bp');
+  el('gk-lain').innerHTML = blokLain('gk');
+  el('bp-lain').innerHTML = blokLain('bp');
+  pasangIkon();
+  renderBahan();
+
+  window.addEventListener('online', syncQueue);
+  window.addEventListener('offline', updateStatus);
+  window.addEventListener('load', function () {
+    var k = ambilKode();
+    el('gk-kode').value = k; el('bp-kode').value = k;
+    updateStatus();
+    tampilView(viewDariHash());
+    syncQueue();
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
 </body>
 </html>
