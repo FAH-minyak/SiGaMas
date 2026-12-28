@@ -113,6 +113,10 @@
     .field textarea { width:100%; padding:8px 16px; border:1px solid var(--outline-var); border-radius:8px; background:var(--lowest); color:var(--on-surface); font-size:14px; line-height:20px; resize:vertical; }
     ::placeholder { color:var(--on-var); opacity:.8; }
 
+    .hint { color:var(--on-var); font-size:12px; line-height:16px; }
+    .fotoprev { display:flex; align-items:center; gap:8px; }
+    .fotoprev img { width:48px; height:48px; object-fit:cover; border-radius:8px; background:var(--cont); }
+
     /* bahan */
     .bahanbox { display:flex; flex-direction:column; gap:16px; padding-top:8px; border-top:1px solid var(--outline-var); }
     .chips { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
@@ -213,9 +217,12 @@
         <article class="card">
           <div id="gk-qr"></div>
           <div class="fields">
+            <label for="gk-foto" class="btn btn-sec btn-block"><i data-ic="scale"></i><span>Foto Timbangan</span></label>
+            <input type="file" id="gk-foto" accept="image/*" capture="environment" hidden onchange="bacaTimbanganGk(this)">
             <label class="field">
               <span class="lbl-lg">Berat Aktual Timbangan (kg)</span>
               <input id="gk-berat" class="scale-input" type="text" inputmode="decimal" placeholder="0.00">
+              <span class="hint">Terisi otomatis dari foto. Cocokkan dengan layar timbangan, bisa diketik manual.</span>
             </label>
             <label class="field">
               <span class="lbl-lg">Keterangan</span>
@@ -334,7 +341,7 @@
     for (j = 1; j <= L.n; j++) {
       var hw = L.maxx[j] - L.minx[j] + 1, hh = L.maxy[j] - L.miny[j] + 1;
       if (L.minx[j] > 0 && L.miny[j] > 0 && L.maxx[j] + 1 < bw && L.maxy[j] + 1 < bh &&
-          L.area[j] >= 12 && L.area[j] < 0.1 * a) { keep[j] = true; px[j] = []; py[j] = []; }
+          L.area[j] >= 5 && L.area[j] < 0.1 * a) { keep[j] = true; px[j] = []; py[j] = []; }
     }
     for (y = 0; y < bh; y++) for (x = 0; x < bw; x++) {
       j = L.lab[y * bw + x];
@@ -410,6 +417,69 @@
       o[y * w + x] = v;
     }
     return o;
+  }
+
+  var CTX = null; // { g: gray asli, w, h } untuk analisis titik desimal
+
+  function invRot(x, y, rot) {
+    if (rot === 0) return [x, y];
+    if (rot === 90) return [y, -x];
+    if (rot === 180) return [-x, -y];
+    return [-y, x];
+  }
+
+  // Cari titik desimal di celah antar-digit langsung pada piksel foto (tanpa bergantung ambang)
+  function titikDiCelah(info, Wref, vt, Hd, vb, umin, vmin, dhx, dhy, dvx, dvy, rot, keep, medArea) {
+    var res = [], gi, i, k, p, o;
+    if (!CTX) return res;
+    var G = CTX.g, GW = CTX.w, GH = CTX.h;
+    function pix(u, v) {
+      var U = u + umin, V = v + vmin;
+      o = invRot(dhx * U + dvx * V, dhy * U + dvy * V, rot);
+      var xx = Math.round(o[0]), yy = Math.round(o[1]);
+      return (xx < 0 || yy < 0 || xx >= GW || yy >= GH) ? -1 : G[yy * GW + xx];
+    }
+    // tingkat gelap segmen (rata-rata piksel di dalam segmen)
+    var sum = 0, cnt = 0;
+    for (k = 0; k < keep.length; k++) {
+      p = keep[k].p;
+      var step = Math.max(1, Math.floor(p.x.length / 30));
+      for (i = 0; i < p.x.length; i += step) {
+        o = invRot(p.x[i], p.y[i], rot);
+        var px = Math.round(o[0]), py = Math.round(o[1]);
+        if (px >= 0 && py >= 0 && px < GW && py < GH) { sum += G[py * GW + px]; cnt++; }
+      }
+    }
+    if (!cnt) return res;
+    var seg = sum / cnt;
+    for (gi = 0; gi + 1 < info.length; gi++) {
+      var ua = Math.round(info[gi][1] + 0.06 * Wref), ub = Math.round(info[gi + 1][0] - 0.06 * Wref);
+      var va = Math.round(vt + 0.6 * Hd), vb2 = Math.round(vb + 0.3 * Hd);
+      var pw = ub - ua + 1, ph = vb2 - va + 1;
+      if (pw < 3 || ph < 3 || pw > 400 || ph > 400) { res.push(false); continue; }
+      var vals = [], patch = new Int16Array(pw * ph), u, v, val;
+      for (v = 0; v < ph; v++) for (u = 0; u < pw; u++) {
+        val = pix(ua + u, va + v);
+        patch[v * pw + u] = val;
+        if (val >= 0) vals.push(val);
+      }
+      if (vals.length < pw * ph * 0.8) { res.push(false); continue; }
+      vals.sort(function (a, b) { return a - b; });
+      var bg = vals[Math.floor(vals.length * 0.8)];
+      if (bg - seg < 35) { res.push(false); continue; }
+      var thr = bg - 0.5 * (bg - seg), m = new Uint8Array(pw * ph);
+      for (i = 0; i < m.length; i++) m[i] = (patch[i] >= 0 && patch[i] < thr) ? 1 : 0;
+      var L = labelCC(m, pw, ph), found = false, j;
+      for (j = 1; j <= L.n; j++) {
+        var bw = L.maxx[j] - L.minx[j] + 1, bh = L.maxy[j] - L.miny[j] + 1, ar = L.area[j];
+        if (L.minx[j] <= 0 || L.maxx[j] + 1 >= pw) continue;
+        if (ar < Math.max(6, 0.08 * medArea) || ar > 1.2 * medArea) continue;
+        if (bw / bh > 2.5 || bh / bw > 2.5 || ar < 0.5 * bw * bh) continue;
+        found = true; break;
+      }
+      res.push(found);
+    }
+    return res;
   }
 
   function decode(holes, rot) {
@@ -491,13 +561,14 @@
     var keepSet = keep, medArea = median(keep.map(function (c) { return c.area; })),
         medW = median(keep.map(function (c) { return c.W; })), dots = [];
     comps.forEach(function (c) {
-      if (keepSet.indexOf(c) >= 0 || c.area < 0.1 * medArea || c.area > 0.9 * medArea || c.el >= 2.3 || c.W < 0.5 * medW) return;
+      if (keepSet.indexOf(c) >= 0 || c.area < 0.04 * medArea || c.area > 0.9 * medArea || c.el >= 2.3 || c.W < 0.5 * medW) return;
       var du = (dvy * c.cx - dvx * c.cy) / det - umin, dv = (-dhy * c.cx + dhx * c.cy) / det - vmin;
       if (dv >= vt + 0.75 * Hd && dv <= vb + 0.15 * Hd) dots.push(du);
     });
+    var patchDots = titikDiCelah(info, Wref, vt, Hd, vb, umin, vmin, dhx, dhy, dvx, dvy, rot, keep, medArea);
     var digs = '', ki = 0;
     info.forEach(function (cl) {
-      var w = cl[1] - cl[0] + 1, ca = w >= 0.6 * Wref ? cl[0] : cl[1] - Wref + 1, cw = Wref;
+      var w = cl[1] - cl[0] + 1, ca = w >= 0.88 * Wref ? cl[0] : cl[1] - Wref + 1, cw = Wref;
       var Z = { a: cover(ca, cw, .28, .72, 0, .14, 1), g: cover(ca, cw, .28, .72, .43, .57, 1),
                 d: cover(ca, cw, .28, .72, .86, 1, 1), f: cover(ca, cw, 0, .28, .22, .42, 0),
                 b: cover(ca, cw, .72, 1, .22, .42, 0), e: cover(ca, cw, 0, .28, .58, .78, 0),
@@ -508,7 +579,7 @@
       var nxt = info[ki + 1];
       if (nxt) {
         var hasDot = dots.some(function (du) { return du > cl[1] - 0.2 * Wref && du < nxt[0] + 0.1 * Wref; });
-        if (hasDot) digs += '.';
+        if (hasDot || patchDots[ki]) digs += '.';
       }
       ki++;
     });
@@ -518,21 +589,42 @@
   var ROTS = [[0, 0], [270, 6], [90, 6], [180, 10]];
 
   function bacaLcd(gray0, w, h) {
-    var gray = blur3(gray0, w, h), rg = rentangT(gray, w * h), votes = {}, T, ci, ri, keys, cands;
+    var gray = blur3(gray0, w, h), rg = rentangT(gray, w * h), votes = {}, hitsRot = {}, dotRot = {}, T, ci, ri, keys = [], cands, tStop = -1;
+    CTX = { g: gray0, w: w, h: h };
     for (T = rg[0]; T <= rg[1]; T += 10) {
       cands = kandidatDi(gray, w, h, T);
       for (ci = 0; ci < cands.length; ci++) for (ri = 0; ri < ROTS.length; ri++) {
         var r = decode(cands[ci].holes, ROTS[ri][0]);
-        if (!r || r.digits.indexOf('?') >= 0 || r.digits.length > 6) continue;
-        votes[r.digits] = (votes[r.digits] || 0) + Math.max(1, r.digits.length * r.digits.length * 6 + Math.min(r.comps, 12) - ROTS[ri][1]);
+        if (!r || r.digits.indexOf('?') >= 0) continue;
+        var key = r.digits.replace(/\./g, '');
+        if (key.length > 6) continue;
+        var bobot = Math.max(1, key.length * key.length * 6 + Math.min(r.comps, 12) - ROTS[ri][1]);
+        votes[key] = (votes[key] || 0) + bobot;
+        hitsRot[key] = hitsRot[key] || {};
+        hitsRot[key][ri] = (hitsRot[key][ri] || 0) + bobot;
+        if (r.digits !== key) {
+          dotRot[key] = dotRot[key] || {};
+          dotRot[key][r.digits] = dotRot[key][r.digits] || {};
+          dotRot[key][r.digits][ri] = (dotRot[key][r.digits][ri] || 0) + bobot;
+        }
       }
       keys = Object.keys(votes).sort(function (a, b) { return votes[b] - votes[a]; });
-      if (keys.length && votes[keys[0]] >= 80 && votes[keys[0]] >= 3 * (keys.length > 1 ? votes[keys[1]] : 0)) break;
+      // sudah yakin: lanjutkan beberapa ambang lagi supaya titik desimal yang pucat sempat terlihat
+      if (tStop < 0 && keys.length && votes[keys[0]] >= 80 && votes[keys[0]] >= 3 * (keys.length > 1 ? votes[keys[1]] : 0)) tStop = T;
+      if (tStop >= 0 && T >= tStop + 70) break;
     }
-    if (!keys || !keys.length || votes[keys[0]] < 20) return null;
+    CTX = null;
+    if (!keys.length || votes[keys[0]] < 20) return null;
+    var teks = keys[0], pola = dotRot[teks], p, rr;
+    // titik desimal diterima jika muncul di >= 50% pembacaan pada rotasi terbaik
+    if (pola) for (p in pola) {
+      var dipakai = false;
+      for (rr in pola[p]) if (pola[p][rr] >= 0.5 * hitsRot[teks][rr]) dipakai = true;
+      if (dipakai) { teks = p; break; }
+    }
     var balik = keys[0].split('').reverse().join(''), lain = 0;
     keys.slice(1).forEach(function (k) { if (k !== balik && votes[k] > lain) lain = votes[k]; });
-    return { teks: keys[0], skor: votes[keys[0]], lain: lain, votes: votes };
+    return { teks: teks, skor: votes[keys[0]], lain: lain, votes: votes };
   }
 
   root.bacaLcd = bacaLcd;
@@ -824,17 +916,34 @@
     for (var i = 0, k = 0; k < g.length; i += 4, k++) g[k] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
     return { g: g, w: w, h: h };
   }
-  // Coba cepat dulu (1100 px); kalau kurang yakin, ulangi lebih teliti (1400 px)
+  // Baca di dua ukuran (1100 px dan 1400 px), lalu pilih hasil dengan skor tertinggi.
+  // Satu ukuran saja kadang menghilangkan satu digit atau titik desimal.
   async function bacaAngkaFoto(file) {
-    var im = await muatGambar(file), terbaik = null, sisiList = [1100, 1400];
+    var im = await muatGambar(file), terbaik = null, sisiList = [1400, 1100];
     for (var s = 0; s < sisiList.length; s++) {
       await new Promise(function (r) { setTimeout(r, 30); });
       var x = grayDari(im, sisiList[s]);
       var r = bacaLcd(x.g, x.w, x.h);
       if (r && (!terbaik || r.skor > terbaik.skor)) terbaik = r;
-      if (terbaik && terbaik.skor >= 40) break;
     }
     return terbaik;
+  }
+
+  // ---- GAGAL KEMAS: isi berat (kg) dari foto timbangan ----
+  async function bacaTimbanganGk(input) {
+    var file = input.files[0];
+    if (!file) return;
+    tampilPesan('Membaca angka timbangan...', true);
+    try {
+      var r = await bacaAngkaFoto(file);
+      if (!r) throw new Error('kosong');
+      el('gk-berat').value = r.teks;
+      tampilPesan('Terbaca ' + r.teks + ' kg' + (r.lain >= 0.6 * r.skor ? ' (kurang yakin)' : '') + '. Cocokkan dengan layar timbangan.', true);
+    } catch (e) {
+      tampilPesan('Angka tidak terbaca. Ketik manual, atau foto ulang dengan layar timbangan besar dan terang di dalam foto.', false);
+    } finally {
+      input.value = '';
+    }
   }
 
   // ---- BERAT PER PACK: bahan dan bacaan ----
