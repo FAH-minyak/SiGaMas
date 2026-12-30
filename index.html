@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#001551">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sistem Input">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Sistem Input: Gagal Kemas &amp; Berat per Pack</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
   <script src="config.js"></script>
@@ -209,6 +216,10 @@
               <span class="chev"><i data-ic="chev"></i></span>
             </button>
           </nav>
+          <div id="pasangBox" hidden>
+            <button type="button" id="btnPasang" class="btn btn-sec btn-block" hidden onclick="pasangAplikasi()"><i data-ic="add"></i><span>Pasang Aplikasi di HP</span></button>
+            <p id="hintIos" class="hint" hidden>Di iPhone: buka lewat Safari, ketuk tombol Bagikan, lalu pilih "Tambah ke Layar Utama".</p>
+          </div>
         </article>
       </section>
 
@@ -1141,6 +1152,30 @@
       updateStatus();
     }
     if (lanjut) syncQueue();
+  }
+
+  // ---- Pasang sebagai aplikasi (PWA) ----
+  var promptPasang = null;
+  var sudahTerpasang = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    promptPasang = e;
+    if (!sudahTerpasang) { el('pasangBox').hidden = false; el('btnPasang').hidden = false; }
+  });
+  window.addEventListener('appinstalled', function () {
+    promptPasang = null;
+    el('pasangBox').hidden = true;
+    tampilPesan('Aplikasi terpasang di layar utama HP.', true);
+  });
+  async function pasangAplikasi() {
+    if (!promptPasang) return;
+    promptPasang.prompt();
+    try { await promptPasang.userChoice; } catch (e) {}
+    promptPasang = null;
+    el('pasangBox').hidden = true;
+  }
+  if (!sudahTerpasang && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    el('pasangBox').hidden = false; el('hintIos').hidden = false;
   }
 
   // ---- Mulai ----

@@ -1,7 +1,7 @@
 // Menyimpan halaman di HP agar bisa dibuka saat offline
-const CACHE = "gagal-kemas-v4";
+const CACHE = "gagal-kemas-v5";
 const LIB = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
-const FILES = ["./", "index.html", "config.js", LIB];
+const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon-48.png", LIB];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
